@@ -36,7 +36,7 @@ jobs:
           tar -xJf "$RUNNER_TEMP/zig.tar.xz" -C "$RUNNER_TEMP/zig" --strip-components=1
           echo "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
 
-      # The desktop app's installer and packages, built and tested by the checks above.
+      # The apps, built by the checks above.
       - uses: actions/download-artifact@v4
         with:
           pattern: desktop-*
@@ -45,9 +45,22 @@ jobs:
       - name: Build every target
         run: python3 tools/release.py --desktop desktop-packages
 
+      # One signature over SHA256SUMS covers every file listed in it. Nothing is published
+      # unless the private key matches the public key in the repository.
+      - name: Sign
+        env:
+          FYKE_SIGNING_KEY: ${{ secrets.FYKE_SIGNING_KEY }}
+        run: |
+          test -n "$FYKE_SIGNING_KEY" || { echo "the FYKE_SIGNING_KEY secret is not set"; exit 1; }
+          key="$RUNNER_TEMP/signing.pem"
+          (umask 077 && printf '%s\n' "$FYKE_SIGNING_KEY" > "$key")
+          trap 'rm -f "$key"' EXIT
+          openssl pkeyutl -sign -rawin -inkey "$key" -in dist/SHA256SUMS -out dist/SHA256SUMS.sig
+          openssl pkeyutl -verify -rawin -pubin -inkey release-key.pub -in dist/SHA256SUMS -sigfile dist/SHA256SUMS.sig
+
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.zip dist/*.exe dist/*.deb dist/*.AppImage dist/SHA256SUMS \
+          gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.zip dist/*.exe dist/*.deb dist/*.AppImage dist/SHA256SUMS dist/SHA256SUMS.sig \
             --title "Fyke ${GITHUB_REF_NAME#v}" --notes-file dist/NOTES.md --verify-tag
