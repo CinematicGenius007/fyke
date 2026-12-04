@@ -246,10 +246,14 @@ extension NSWindow {
         guard p.count == 4, let window = TestMode.target, let height = window.contentView?.bounds.height else { return }
         acceptFirstMouse(in: window, at: NSPoint(x: p[0], y: height - p[1]))
         let steps = 8
-        let moves: [(NSEvent.EventType, Double, Double)] =
-            [(.leftMouseDown, p[0], p[1])]
-            + (1...steps).map { n in (.leftMouseDragged, p[0] + (p[2] - p[0]) * Double(n) / Double(steps), p[1] + (p[3] - p[1]) * Double(n) / Double(steps)) }
-            + [(.leftMouseUp, p[2], p[3])]
+        var moves: [(NSEvent.EventType, Double, Double)] = [(.leftMouseDown, p[0], p[1])]
+        for n in 1...steps {
+            let part: Double = Double(n) / Double(steps)
+            let x: Double = p[0] + (p[2] - p[0]) * part
+            let y: Double = p[1] + (p[3] - p[1]) * part
+            moves.append((.leftMouseDragged, x, y))
+        }
+        moves.append((.leftMouseUp, p[2], p[3]))
         for (type, x, y) in moves {
             let event = NSEvent.mouseEvent(
                 with: type, location: NSPoint(x: x, y: height - y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
