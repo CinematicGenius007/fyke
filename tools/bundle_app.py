@@ -17,7 +17,11 @@ version = (root / "VERSION").read_text().strip()
 
 
 def run(*command):
-    subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
+    """Runs quietly. A failure prints what the command said: Swift reports compile errors
+    on standard output."""
+    done = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if done.returncode:
+        sys.exit(f"{done.stdout}\n{' '.join(map(str, command))} failed with status {done.returncode}")
 
 
 def make_icon(target):
