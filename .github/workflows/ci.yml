@@ -60,6 +60,46 @@ jobs:
         if: ${{ !cancelled() }}
         run: python tools/e2e_tui.py zig-out/bin/fyke.exe
 
+  # The command line on a Mac, and the SwiftUI app as a release ships it.
+  macos:
+    timeout-minutes: 45
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Zig
+        run: |
+          curl -fsSL "https://ziglang.org/download/$ZIG_VERSION/zig-aarch64-macos-$ZIG_VERSION.tar.xz" -o "$RUNNER_TEMP/zig.tar.xz"
+          echo "75f1bc7a1e9852f17ec9a0c1895f767c4ec56d46bc8a834920eece1d0359dd8d  $RUNNER_TEMP/zig.tar.xz" | shasum -a 256 -c -
+          mkdir "$RUNNER_TEMP/zig"
+          tar -xJf "$RUNNER_TEMP/zig.tar.xz" -C "$RUNNER_TEMP/zig" --strip-components=1
+          echo "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+
+      - run: zig build test
+      - run: zig build -Drelease
+      - name: e2e
+        if: ${{ !cancelled() }}
+        run: python3 tools/e2e.py zig-out/bin/fyke
+      - name: e2e_daemon
+        if: ${{ !cancelled() }}
+        run: python3 tools/e2e_daemon.py zig-out/bin/fyke
+      - name: e2e_mcp
+        if: ${{ !cancelled() }}
+        run: python3 tools/e2e_mcp.py zig-out/bin/fyke
+      - name: e2e_features
+        if: ${{ !cancelled() }}
+        run: python3 tools/e2e_features.py zig-out/bin/fyke
+      - name: e2e_service
+        if: ${{ !cancelled() }}
+        run: python3 tools/e2e_service.py zig-out/bin/fyke
+      - name: App
+        run: python3 tools/bundle_app.py --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-macOS
+          path: zig-out/Fyke-*-macos.zip
+          if-no-files-found: error
+
   linux:
     timeout-minutes: 30
     runs-on: ubuntu-latest

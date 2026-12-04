@@ -5,16 +5,16 @@
     python3 tools/release.py --notes         prints the changelog section for this version
     python3 tools/release.py --check TAG     fails unless TAG is v<VERSION> and the changelog has its section
     python3 tools/release.py --targets x86_64-linux-musl,x86_64-windows-gnu
-    python3 tools/release.py --desktop DIR   also lists the desktop packages in DIR
+    python3 tools/release.py --desktop DIR   also lists the app packages found in DIR
 
 Each archive holds the `fyke` program, the licence, the changelog and the README, and is
 named fyke-<version>-<target>. `SHA256SUMS` lists them. Zig cross-compiles every target
 from one machine, so the same command runs anywhere Zig is installed.
 
-The macOS app is not built here: it needs Xcode, so `tools/bundle_app.py` builds it on a
-Mac. Nor are the Windows installer and Linux packages of the desktop app: CI builds and
-tests them on each system (tools/desktop_package.py), and --desktop copies them into
-dist/ beside the archives, so `SHA256SUMS` covers every file a release publishes.
+The apps are not built here. The macOS app needs Xcode (tools/bundle_app.py --release),
+and the Windows installer and Linux packages of the desktop app need their own systems
+(tools/desktop_package.py). CI builds them, and --desktop copies them into dist/ beside
+the archives, so `SHA256SUMS` covers every file a release publishes.
 """
 import argparse, hashlib, io, pathlib, re, shutil, subprocess, sys, tarfile, zipfile
 
@@ -80,11 +80,12 @@ def build(target, number):
     return archive
 
 
-DESKTOP_PACKAGES = ["Fyke-{v}-setup-x64.exe", "fyke_{v}_amd64.deb", "Fyke-{v}-x86_64.AppImage"]
+DESKTOP_PACKAGES = ["Fyke-{v}-setup-x64.exe", "fyke_{v}_amd64.deb", "Fyke-{v}-x86_64.AppImage",
+                    "Fyke-{v}-macos.zip"]
 
 
 def desktop_packages(folder, number):
-    """The desktop app's packages for this version, copied into dist/. Each one must be
+    """The apps' packages for this version, copied into dist/. Each one must be
     there: a release without one of them is a mistake."""
     copied = []
     for pattern in DESKTOP_PACKAGES:

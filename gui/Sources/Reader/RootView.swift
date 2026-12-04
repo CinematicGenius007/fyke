@@ -7,8 +7,9 @@ struct RootView: View {
     @Environment(FloatLayer.self) private var layer
     @FocusState private var focused: Bool
 
-    var body: some View {
-        @Bindable var model = model
+    // The window is built in three steps. As one chain of modifiers it is a single
+    // expression too large for the Swift type checker to finish on a slower Mac.
+    private var panes: some View {
         HStack(spacing: 0) {
             Sidebar()
             Rule(vertical: true)
@@ -22,45 +23,55 @@ struct RootView: View {
         .onKeyPress(phases: .down) { press in handle(press) }
         .onAppear { focused = true }
         .task { await model.start() }
-        .onChange(of: model.showingShortcuts) { _, showing in if !showing { focused = true } }
-        .onChange(of: model.renaming) { _, renaming in if renaming == nil { focused = true } }
-        .onChange(of: model.web == nil) { _, closed in if closed { focused = true } }
-        .onChange(of: model.confirmation == nil) { _, closed in if closed { focused = true } }
-        .onChange(of: model.search.isShowing) { _, showing in if !showing { focused = true } }
-        .onChange(of: model.showingAddFeed) { _, showing in if !showing { focused = true } }
-        .onChange(of: model.commands.isShowing) { _, showing in if !showing { focused = true } }
-        .onChange(of: model.catchUp == nil) { _, closed in if closed { focused = true } }
-        .onChange(of: model.detail) { _, detail in
-            if detail == nil { focused = true } else { model.showingSettings = false }
-        }
-        .onChange(of: model.showingSettings) { focused = true }
-        .sheet(isPresented: $model.showingAddFeed) { AddFeedSheet() }
-        .overlay { if let catchUp = model.catchUp { CatchUpView(catchUp: catchUp).transition(.opacity) } }
-        .overlay { if model.search.isShowing { SearchPanel() } }
-        .overlay { if model.commands.isShowing { CommandPalette() } }
-        .overlay { if model.showingShortcuts { ShortcutsPopup() } }
-        .overlay {
-            if let confirmation = model.confirmation { ConfirmationDialog(confirmation: confirmation).id(confirmation.id) }
-        }
-        .overlay(alignment: .bottom) {
-            VStack(spacing: 8) {
-                if let problem = model.problem ?? Prefs.shared.fileProblem.map({ "config.json has a mistake, so the last good settings stay in use: \($0)" }) {
-                    HStack(spacing: 8) {
-                        Text(problem).font(.ui(13)).foregroundStyle(p.ground)
-                        Button { model.problem = nil } label: { Image(systemName: "xmark").font(.system(size: 10, weight: .semibold)).foregroundStyle(p.ground) }
-                            .buttonStyle(.bare).accessibilityLabel("Dismiss")
-                    }
-                    .padding(.horizontal, 12).padding(.vertical, 7)
-                    .background(p.ink, in: RoundedRectangle(cornerRadius: Radii.control))
-                }
-                if let toast = model.undo.toast {
-                    UndoToast(item: toast, center: model.undo).transition(.move(edge: .bottom).combined(with: .opacity))
-                }
+    }
+
+    /// The panes, taking the keyboard back when whatever held it closes.
+    private var refocusing: some View {
+        panes
+            .onChange(of: model.showingShortcuts) { _, showing in if !showing { focused = true } }
+            .onChange(of: model.renaming) { _, renaming in if renaming == nil { focused = true } }
+            .onChange(of: model.web == nil) { _, closed in if closed { focused = true } }
+            .onChange(of: model.confirmation == nil) { _, closed in if closed { focused = true } }
+            .onChange(of: model.search.isShowing) { _, showing in if !showing { focused = true } }
+            .onChange(of: model.showingAddFeed) { _, showing in if !showing { focused = true } }
+            .onChange(of: model.commands.isShowing) { _, showing in if !showing { focused = true } }
+            .onChange(of: model.catchUp == nil) { _, closed in if closed { focused = true } }
+            .onChange(of: model.detail) { _, detail in
+                if detail == nil { focused = true } else { model.showingSettings = false }
             }
-            .padding(.bottom, 20)
-            .motion(model.undo.toast?.id)
-        }
-        .motion(model.catchUp == nil)
+            .onChange(of: model.showingSettings) { focused = true }
+    }
+
+    var body: some View {
+        @Bindable var model = model
+        refocusing
+            .sheet(isPresented: $model.showingAddFeed) { AddFeedSheet() }
+            .overlay { if let catchUp = model.catchUp { CatchUpView(catchUp: catchUp).transition(.opacity) } }
+            .overlay { if model.search.isShowing { SearchPanel() } }
+            .overlay { if model.commands.isShowing { CommandPalette() } }
+            .overlay { if model.showingShortcuts { ShortcutsPopup() } }
+            .overlay {
+                if let confirmation = model.confirmation { ConfirmationDialog(confirmation: confirmation).id(confirmation.id) }
+            }
+            .overlay(alignment: .bottom) {
+                VStack(spacing: 8) {
+                    if let problem = model.problem ?? Prefs.shared.fileProblem.map({ "config.json has a mistake, so the last good settings stay in use: \($0)" }) {
+                        HStack(spacing: 8) {
+                            Text(problem).font(.ui(13)).foregroundStyle(p.ground)
+                            Button { model.problem = nil } label: { Image(systemName: "xmark").font(.system(size: 10, weight: .semibold)).foregroundStyle(p.ground) }
+                                .buttonStyle(.bare).accessibilityLabel("Dismiss")
+                        }
+                        .padding(.horizontal, 12).padding(.vertical, 7)
+                        .background(p.ink, in: RoundedRectangle(cornerRadius: Radii.control))
+                    }
+                    if let toast = model.undo.toast {
+                        UndoToast(item: toast, center: model.undo).transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                .padding(.bottom, 20)
+                .motion(model.undo.toast?.id)
+            }
+            .motion(model.catchUp == nil)
     }
 
     @ViewBuilder private var content: some View {

@@ -16,7 +16,7 @@ No deadlines. Each milestone produces something you can use, and each has a test
 | 9 | **ACP** | Agent protocols | Any ACP agent runs a lens, with progress streaming into the UI; "ask my feeds" chat |
 | 10 | **Linux** (planned) | systemd, XDG paths, Linux packaging | `fyke`, `fyke tui` and `fyke mcp` run on Linux, every end-to-end script passes there in continuous integration, and `fyke service install` uses `systemd --user` |
 | 11 | **Windows** (in progress) | Win32 consoles, named pipes or `AF_UNIX`, file locking | The same programs run on Windows 10 and later, with the end-to-end scripts passing in continuous integration |
-| 12 | **Native GUIs** (planned) | One native toolkit per platform | A Linux app and a Windows app, each written against the socket API in the platform's own toolkit |
+| 12 | **Desktop app** (built) | Tauri 2, a webview that never sees feed content as HTML | One app for Windows and Linux that matches the macOS app, as [decision 0004](decisions/0004-desktop-tauri.md) sets out; [desktop-parity.md](desktop-parity.md) tracks each line |
 
 **You can stop after milestone 5 and already have** a reader that every agent on the machine can use.
 
@@ -183,7 +183,7 @@ The reading default is Newsreader, which ships in the app. Any other installed f
 
 ## Releases (planned)
 
-Most of this is not built. There are no releases yet: the app is built from source, as the [README](../README.md) describes. Built so far: the `VERSION` file, `fyke --version`, `tools/release.py` (cross-compiled archives for five targets, `SHA256SUMS`, release notes from the changelog) and the tag workflow `.github/workflows/release.yml`, which has not run on a real tag yet. Not built: the macOS app archive, signing, the in-app updater, the install script and the Homebrew tap.
+There are no releases yet: the app is built from source, as the [README](../README.md) describes. Built: the `VERSION` file, `fyke --version`, continuous integration on macOS, Linux and Windows, `tools/release.py` (command line archives for five targets, `SHA256SUMS`, release notes from the changelog), the macOS app archive from `tools/bundle_app.py --release`, the Windows installer and Linux packages, and the tag workflow `.github/workflows/release.yml`, which signs `SHA256SUMS` and has not run on a real tag. Not built: the in-app updater, the install script, the Homebrew tap and the Scoop bucket.
 
 People who use the app should never need a terminal. Moving the data folder is already done inside the app, and updating is meant to be too. That means releases carry a prebuilt app, with its own signature in place of Apple's.
 
@@ -192,7 +192,7 @@ People who use the app should never need a terminal. Moving the data folder is a
 | Piece | Plan |
 |---|---|
 | Prebuilt releases | CI builds the app on every tag and attaches it to a GitHub Release, with a changelog section |
-| Signature | Each archive is signed with an ed25519 key. The app holds the public key and CI holds the private one, so an update can be checked without an Apple Developer account. A tampered or unsigned archive is refused |
+| Signature | `SHA256SUMS`, which lists every file of a release, is signed with an ed25519 key. CI holds the private key and `release-key.pub` is the public one, so an update can be checked without an Apple Developer account. The planned updater refuses a file that is unsigned or does not match |
 | Quarantine | macOS quarantines files that browsers download, and a file the app downloads itself is expected not to be. This is checked by test before any update depends on it |
 | Checking | Settings asks once, in plain words, whether to check for updates. The answer is off until given. A check is one request to GitHub's releases API and sends nothing about the person. It only reports that a newer version exists |
 | Updating | The app downloads, verifies the signature and checksum, replaces itself, restarts the daemon and reopens. The daemon and app compare `api_version`, so a mismatch after an update resolves itself |
@@ -205,12 +205,12 @@ People who use the app should never need a terminal. Moving the data folder is a
 | Name | Done: the project is Fyke, see [decision 0003](decisions/0003-project-name.md). Builds made before the rename kept data in `~/.rss_`, and the first `fyke` command moves it to `~/.fyke` |
 | One version number | Done: the `VERSION` file feeds `fyke --version`, `Info.plist` and the release archives. `e2e.py` checks that the program reports it |
 | Changelog | `CHANGELOG.md`, one section per release, drawn from Conventional Commits |
-| Continuous integration | A macOS runner on every pull request: `zig fmt --check`, `zig build test`, the end-to-end scripts, `tools/bundle_app.py` and `tools/e2e_gui.py`. Zig is pinned to the version `CONTRIBUTING.md` names |
+| Continuous integration | Done: on every pull request a macOS runner runs `zig build test`, the end-to-end scripts and `tools/bundle_app.py --release`. `tools/e2e_gui.py` runs by hand. Zig is pinned to the version `CONTRIBUTING.md` names |
 | Install script | `tools/install.sh` checks for Zig and Xcode's command line tools, builds, installs to `/Applications` and restarts the daemon, for people who build from source |
 
 ### Releasing
 
-A release is a tag, `vMAJOR.MINOR.PATCH`, on `main`. Pushing it runs the full checks, builds the command line archives (and, once built, signs the app), and publishes a GitHub Release with the changelog section, the archive, its signature and its SHA-256.
+A release is a tag, `vMAJOR.MINOR.PATCH`, on `main`. Pushing it runs the full checks, builds the command line archives and the apps, signs `SHA256SUMS`, and publishes a GitHub Release with the changelog section, the files, the checksums and the signature.
 
 Version numbers follow what a user would notice. A patch fixes behavior. A minor version adds features and may add schema migrations, which run on their own at the daemon's next start. A major version would change the data folder or the config format, and says so in the changelog. Raising `api_version` in `src/ops.zig` and `Daemon.apiVersion` in the app together is part of any change that clients rely on.
 
@@ -221,7 +221,7 @@ Before a tag, the corpus oracles and `tools/scale.py` run by hand, since neither
 | Route | For | Notes |
 |---|---|---|
 | Download from GitHub Releases | Most people | Unsigned by Apple, so the first launch needs one approval. Updates after that are inside the app |
-| Homebrew tap | People who use Homebrew | A formula builds from the source archive, so nothing is quarantined. Updates use `brew upgrade` |
+| Homebrew tap (planned) | People who use Homebrew, for the command line | A formula builds from the source archive, so nothing is quarantined. Updates use `brew upgrade` |
 | `tools/install.sh` from a clone | People who build from source | Needs Zig and Xcode's command line tools |
 | Signed and notarized | Nobody yet | Needs a paid Apple Developer account. It would remove the first-launch approval |
 
@@ -235,7 +235,7 @@ Before a tag, the corpus oracles and `tools/scale.py` run by hand, since neither
 6. The signing key, the release workflow, and `v0.1.0`.
 7. The update check and the in-app update.
 8. `tools/install.sh` and the Homebrew tap.
-9. Native GUIs for Linux and Windows (milestone 12).
+9. The desktop app for Windows and Linux (milestone 12): built.
 
 At every step the documents, this roadmap and the task list are updated together, and anything archived or inconsistent is removed in the same change.
 
@@ -253,9 +253,9 @@ Measured 2026-11-09 with `tools/e2e_container.py`: a static `aarch64-linux-musl`
 | Terminal reader | Built. `e2e_tui.py` passes 71 checks under a real pseudo-terminal |
 | Background service | Built: `systemd --user` unit `fyke.service`, behind the same `service install`, `uninstall` and `status` commands as `launchd`. `e2e_service.py` passes 22 checks against a stand-in `systemctl`. A real systemd manager has not run it yet |
 | Real HTTPS feeds | 4 of 4 live feeds fetched, and an expired and a self-signed certificate were refused with `TlsInitializationFailed` |
-| `x86_64` | Compiles. The scripts have only run on `aarch64` |
-| Continuous integration | Planned. `tools/e2e_container.py` holds the steps |
-| Packaging | Planned: static `musl` tarballs for `x86_64` and `aarch64`, and `tools/install.sh` |
+| `x86_64` | The scripts run in continuous integration |
+| Continuous integration | The scripts run on `x86_64` on every pull request |
+| Packaging | Static `musl` archives for `x86_64` and `aarch64` from `tools/release.py`. Planned: `tools/install.sh` |
 
 ### Windows
 
@@ -282,10 +282,6 @@ Not done yet:
 | Piece | Plan |
 |---|---|
 | Signing | Releases are unsigned, so Windows SmartScreen warns on the first run ("Windows protected your PC" > More info > Run anyway). The install instructions must say so. Free signing for open-source projects is to be checked |
-
-### Native GUIs
-
-Each platform gets its own toolkit, written against the socket API, because learning new languages and concepts from the ground up is part of the project. The macOS app stays SwiftUI. Candidates for Linux and Windows are chosen in a decision record before any code: the toolkits, the language, and how each treats [feed content that must never reach a web view](decisions/0002-web-viewer.md).
 
 ### End-to-end coverage to add
 
