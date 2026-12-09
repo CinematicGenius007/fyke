@@ -14,6 +14,7 @@ fn main() {
         "choose_data_folder",
         "move_data",
         "font_families",
+        "clipboard_address",
         "import_opml",
         "export_opml",
         "open_viewer",

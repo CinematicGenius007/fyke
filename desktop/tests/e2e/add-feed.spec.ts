@@ -120,3 +120,18 @@ for (const [screen, address, ready] of [
     });
   }
 }
+
+test("an address on the clipboard fills the sheet, and other text does not", async ({ app, daemon }) => {
+  let page = await app.open({ FYKE_CLIPBOARD: daemon.base + "/thread.xml" });
+  await page.keyboard.press("Control+n");
+  let address = page.getByRole("dialog", { name: "Add a feed" }).getByRole("textbox", { name: "Site or feed address" });
+  await expect(address).toHaveValue(daemon.base + "/thread.xml");
+  await expect(address).toBeFocused();
+  await expect(page.getByText("Unkernel in WASM")).toBeVisible();
+
+  page = await app.open();
+  await page.keyboard.press("Control+n");
+  address = page.getByRole("dialog", { name: "Add a feed" }).getByRole("textbox", { name: "Site or feed address" });
+  await expect(address).toBeFocused();
+  await expect(address).toHaveValue("");
+});

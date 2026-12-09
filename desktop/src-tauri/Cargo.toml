@@ -24,6 +24,8 @@ url = "=2.5.9"
 tempfile = "=3.27.0"
 # TCP keepalive on proxied connections; tokio already builds on this crate.
 socket2 = "=0.6.5"
+# The clipboard's text for the Add a feed sheet (src/clipboard.rs). Images are not read.
+arboard = { version = "=3.7.0", default-features = false }
 tokio = { version = "=1.54.1", features = ["io-util", "macros", "net", "rt", "sync", "time"] }
 
 [target.'cfg(windows)'.dependencies]

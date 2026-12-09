@@ -3,6 +3,7 @@
 //! window, and the system.
 
 mod browser;
+mod clipboard;
 pub mod events;
 pub mod external;
 pub mod notify;
@@ -191,6 +192,7 @@ pub fn run() {
             quit,
             open_external,
             browser::default_browser,
+            clipboard::clipboard_address,
             settings::desktop_paths,
             settings::open_data,
             settings::background_service,

@@ -99,6 +99,8 @@ export interface Transport {
   /** The UI has drawn: show the window, unless the run is headless. */
   ready(): Promise<void>;
   quit(code?: number): Promise<void>;
+  /** The clipboard's text when it is one http or https address, read without a prompt. */
+  clipboardAddress(): Promise<string | null>;
   /** The default browser's own name, or null when it is not known. */
   defaultBrowser(): Promise<string | null>;
   /** Opens an http or https address in the system browser. */

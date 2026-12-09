@@ -42,6 +42,7 @@ export function tauriTransport(): Transport {
     moveData: (target, stage) => invoke("move_data", { target, stages: new Channel<string>(stage) }),
     fontFamilies: () => invoke("font_families"),
     defaultBrowser: () => invoke("default_browser"),
+    clipboardAddress: () => invoke("clipboard_address"),
     backgroundService: (action) => invoke("background_service", { action }),
     openViewer: (token, url, bounds) => navigator.userAgent.includes("Macintosh")
       ? Promise.reject(new Error("Open the Windows or Linux app to read pages here."))
