@@ -72,7 +72,7 @@ The AppImage runs from a mount that goes away when the app quits. The daemon out
 
 - the package sizes;
 - the program files, which are the app and the daemon;
-- cold start, from launch to the first article list drawn (the median of three launches);
+- cold start, from launch to the first article list drawn (the median of three launches, after one that is not counted, since the first launch on a fresh machine reads the app and its web view runtime from disk);
 - idle memory, the unique memory of the app and its web view processes a few seconds later.
 
 The app runs headless in test mode (`FYKE_MEASURE`), against the GUI checks' data in a scratch folder. Any figure over its budget in `desktop/budgets.json` fails CI. A change that needs more must raise the budget and say why in its pull request.

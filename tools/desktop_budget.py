@@ -10,6 +10,7 @@ Measures:
   package_mb      each package's size, by kind (setup, deb, appimage)
   installed_mb    the program files: the app and the daemon
   cold_start_ms   launch to the first article list drawn, the median of three launches
+                  after one launch that is not counted
   idle_memory_mb  memory the app and its web view processes hold on their own (USS)
                   a few seconds after that list draws
 
@@ -114,7 +115,12 @@ def main():
         problem = gui_fixtures.prepare(fyke, env, base)
         if problem:
             sys.exit(problem)
-        runs = [launch(app, dict(env, FYKE_HEADLESS="1", FYKE_MEASURE=str(HOLD))) for _ in range(3)]
+        measured = dict(env, FYKE_HEADLESS="1", FYKE_MEASURE=str(HOLD))
+        # The first launch on a fresh machine reads the app and its web view runtime from
+        # disk; on a hosted runner that alone has taken 1.8 to 2.2 s against 0.5 s later.
+        # A person starts the app many times, so the figure is a warm start.
+        launch(app, measured)
+        runs = [launch(app, measured) for _ in range(3)]
     finally:
         subprocess.run([str(fyke), "daemon", "stop"], env=env, capture_output=True, timeout=60)
         shutil.rmtree(scratch, ignore_errors=True)
