@@ -2,9 +2,11 @@
 
 All notable changes are listed here, newest first. Each release is a section headed by its version and date. Entries say what a person using the app would notice. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the rules in [the roadmap](docs/roadmap.md#releasing).
 
-There are no releases yet. Everything below is built from source and is unreleased. Edit this file by hand as work lands: add a line under Unreleased with the change, and at release time rename that section to the version and date.
+Edit this file by hand as work lands: add a line under Unreleased with the change, and at release time rename that section to the version and date.
 
 ## Unreleased
+
+## 0.1.0 - 2026-12-10
 
 ### Added
 
