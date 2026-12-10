@@ -29,6 +29,7 @@
     "allow-choose-data-folder",
     "allow-move-data",
     "allow-font-families",
+    "allow-clipboard-address",
     "allow-import-opml",
     "allow-export-opml",
     "allow-open-viewer",

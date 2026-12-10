@@ -61,11 +61,11 @@ export function AddFeed(props: { localFeeds: boolean }) {
     addressField.focus();
     addressField.select();
     changeAddress(address());
-    if (!address() && !props.localFeeds) {
-      // Clipboard permission can be denied. A person can still paste into the field.
+    if (!address()) {
+      // Only an address comes back, and nothing when the clipboard holds anything else.
       const initial = generation;
-      void navigator.clipboard?.readText().then((text) => {
-        if (generation === initial && /^https?:\/\/\S+$/.test(text)) {
+      void transport().clipboardAddress().then((text) => {
+        if (text && generation === initial) {
           changeAddress(text);
           queueMicrotask(() => addressField.select());
         }

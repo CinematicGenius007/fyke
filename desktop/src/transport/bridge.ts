@@ -91,6 +91,8 @@ export function bridgeTransport(page: URL): Transport {
     fontFamilies: async () => [],
     // A tab cannot ask the system; the checks name one in the page's address.
     defaultBrowser: async () => page.searchParams.get("FYKE_BROWSER") || null,
+    // A browser tab stands in for the clipboard with the page's address, as FYKE_CLIPBOARD does in the app.
+    clipboardAddress: async () => page.searchParams.get("FYKE_CLIPBOARD") || null,
     backgroundService: async (action) => {
       if (action === "status") return false;
       throw new Error("Open the desktop app to change background updating.");
