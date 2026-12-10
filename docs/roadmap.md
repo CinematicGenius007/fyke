@@ -183,7 +183,7 @@ The reading default is Newsreader, which ships in the app. Any other installed f
 
 ## Releases (planned)
 
-There are no releases yet: the app is built from source, as the [README](../README.md) describes. Built: the `VERSION` file, `fyke --version`, continuous integration on macOS, Linux and Windows, `tools/release.py` (command line archives for five targets, `SHA256SUMS`, release notes from the changelog), the macOS app archive from `tools/bundle_app.py --release`, the Windows installer and Linux packages, and the tag workflow `.github/workflows/release.yml`, which signs `SHA256SUMS` and has not run on a real tag. Not built: the in-app updater, the install script, the Homebrew tap and the Scoop bucket.
+There are no releases yet: the app is built from source, as the [README](../README.md) describes. Built: the `VERSION` file, `fyke --version`, continuous integration on macOS, Linux and Windows, `tools/release.py` (command line archives for five targets, `SHA256SUMS`, release notes from the changelog), the macOS app archive from `tools/bundle_app.py --release`, the Windows installer and Linux packages, and the tag workflow `.github/workflows/release.yml`, which has not run on a real tag. Not built: release signing, the in-app updater, the install script, the Homebrew tap and the Scoop bucket.
 
 People who use the app should never need a terminal. Moving the data folder is already done inside the app, and updating is meant to be too. That means releases carry a prebuilt app, with its own signature in place of Apple's.
 
@@ -192,7 +192,7 @@ People who use the app should never need a terminal. Moving the data folder is a
 | Piece | Plan |
 |---|---|
 | Prebuilt releases | CI builds the app on every tag and attaches it to a GitHub Release, with a changelog section |
-| Signature | `SHA256SUMS`, which lists every file of a release, is signed with an ed25519 key. CI holds the private key and `release-key.pub` is the public one, so an update can be checked without an Apple Developer account. The planned updater refuses a file that is unsigned or does not match |
+| Signature (planned, with the updater) | `SHA256SUMS`, which lists every file of a release, is signed with an ed25519 key. CI holds the private key and the app holds the public one, so an update can be checked without an Apple Developer account. The updater refuses a file that is unsigned or does not match. Homebrew and Scoop need no signature: each checks the SHA-256 written in its formula or manifest |
 | Quarantine | macOS quarantines files that browsers download, and a file the app downloads itself is expected not to be. This is checked by test before any update depends on it |
 | Checking | Settings asks once, in plain words, whether to check for updates. The answer is off until given. A check is one request to GitHub's releases API and sends nothing about the person. It only reports that a newer version exists |
 | Updating | The app downloads, verifies the signature and checksum, replaces itself, restarts the daemon and reopens. The daemon and app compare `api_version`, so a mismatch after an update resolves itself |
@@ -210,7 +210,7 @@ People who use the app should never need a terminal. Moving the data folder is a
 
 ### Releasing
 
-A release is a tag, `vMAJOR.MINOR.PATCH`, on `main`. Pushing it runs the full checks, builds the command line archives and the apps, signs `SHA256SUMS`, and publishes a GitHub Release with the changelog section, the files, the checksums and the signature.
+A release is a tag, `vMAJOR.MINOR.PATCH`, on `main`. Pushing it runs the full checks, builds the command line archives and the apps, and publishes a GitHub Release with the changelog section, the files and their checksums.
 
 Version numbers follow what a user would notice. A patch fixes behavior. A minor version adds features and may add schema migrations, which run on their own at the daemon's next start. A major version would change the data folder or the config format, and says so in the changelog. Raising `api_version` in `src/ops.zig` and `Daemon.apiVersion` in the app together is part of any change that clients rely on.
 
